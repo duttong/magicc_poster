@@ -5,7 +5,8 @@ Needs scripts/fetch_published.sh run with FULL=1, then the tarballs extracted
 to data/raw/x/<gas>/ (done by this script if missing). Writes
 data/summary/sites.csv (site, lat, lon, first/last year, gases) and
 data/summary/magicc_counts.csv. Counts include only rows whose first QC flag
-column is '.', the samples the release marks as valid.
+column is '.' (not rejected) and whose third column is not 'P' (preliminary).
+A site counts as sampled in a year only if it has such a sample that year.
 """
 import csv, glob, tarfile
 from collections import defaultdict
@@ -35,12 +36,12 @@ for g in GASES:
                 continue
             p = line.split()
             code, yr, lat, lon, inst, flag = p[0], int(p[1]), float(p[12]), float(p[13]), p[19], p[21]
+            if flag[0] != "." or flag[2] == "P":
+                continue
             s = sites.setdefault(code, {"site": code, "lat": lat, "lon": lon,
                                         "first": yr, "last": yr, "gases": set()})
             s["first"], s["last"] = min(s["first"], yr), max(s["last"], yr)
             s["gases"].add(g.upper())
-            if flag[0] != ".":
-                continue
             era = "MAGICC" if inst in MAGICC else "pre-MAGICC"
             counts[(g.upper(), era)] += 1
             if era == "MAGICC":

@@ -37,7 +37,8 @@ HEAD = "'Space Grotesk', Inter, sans-serif"
 BODY = "Inter, system-ui, sans-serif"
 MONO = "'JetBrains Mono', ui-monospace, monospace"
 
-X0, X1 = 1979, 2027
+X0, X1 = 1979, 2026
+END = 2026.0          # plot only through Dec 2025: later months are preliminary
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()    # shared time axis for the four gas panels
 
 
@@ -55,7 +56,7 @@ def gas_data(g):
     mm = rows(DATA / "trends" / f"{g}_mm_gl.txt")       # yr mon dec avg unc trend unc
     ann = rows(DATA / "trends" / f"{g}_annmean_gl.txt")  # yr mean unc
     gr = rows(DATA / "trends" / f"{g}_gr_gl.txt")        # yr growth unc
-    return {"mm": [(r[2], r[3], r[5]) for r in mm],
+    return {"mm": [(r[2], r[3], r[5]) for r in mm if r[2] < END],
             "ann": [(int(r[0]), r[1]) for r in ann],
             "gr": [(int(r[0]), r[1]) for r in gr]}
 
@@ -401,7 +402,7 @@ def build():
     co2 = gas_data("co2")
     aggi_last = a[-1]
     pct = round(100 * (aggi_last["aggi"] - 1))
-    n_rounded = f"{round(ntot, -4):,}"
+    n_rounded = f"{round(ntot / 50000) * 50000:,}"
 
     def section(label, color=ORANGE_DK):
         return (f'<div style="display:flex;align-items:center;gap:24px"><div style="font-size:24px;font-weight:800;'
@@ -510,7 +511,7 @@ def build():
   <div style="display:flex;flex-direction:column;gap:26px">
     <div style="padding:24px 30px;background:#DCE7F5;display:flex;flex-direction:column;gap:6px">
       <div style="font-family:{HEAD};font-weight:700;font-size:84px;line-height:1;letter-spacing:-0.03em">{n_rounded}</div>
-      <div style="font-size:25px;line-height:1.4">flask measurements of these four gases by MAGICC since 1997, published in NOAA’s data releases</div>
+      <div style="font-size:25px;line-height:1.4">flask measurements of these four gases by MAGICC since 1997, published in NOAA’s data releases (preliminary results left out)</div>
     </div>
     <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px">{tl_html}</ul>
   </div>
@@ -554,7 +555,7 @@ def build():
 
 <footer style="height:196px;flex:none;margin-top:16px;background:{NAVY};color:#fff;box-sizing:border-box;padding:24px {PAD}px;display:grid;grid-template-columns:1fr auto auto;gap:56px;align-items:center">
   <div style="font-size:19px;line-height:1.5;color:#D5DEEA">
-    <strong style="color:#fff">Data:</strong> NOAA GML global trends (gml.noaa.gov/ccgg/trends, monthly values through {MONTHS[int(round((co2["mm"][-1][0] % 1) * 12 + 0.5)) - 1]} {int(co2["mm"][-1][0])}, recent months preliminary) and Annual Greenhouse Gas Index (gml.noaa.gov/aggi).
+    <strong style="color:#fff">Data:</strong> NOAA GML global trends (gml.noaa.gov/ccgg/trends, monthly values through Dec {int(co2["mm"][-1][0])}; NOAA may still revise the latest year slightly) and Annual Greenhouse Gas Index (gml.noaa.gov/aggi).
     Network and measurement counts: NOAA GML Cooperative Global Air Sampling Network surface-flask releases, version 2026-07-17
     (CO₂ doi:10.15138/wkgj-f215 · CH₄ doi:10.15138/VNCZ-M766 · N₂O doi:10.15138/53g1-x417 · SF₆ doi:10.15138/p646-pa37).
     Repeatability from those releases. Lifetimes, warming per kg (GWP-100) and 1750 values: IPCC AR6 WG1 (2021). Map: Natural Earth.
