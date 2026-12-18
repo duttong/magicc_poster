@@ -79,12 +79,12 @@ def sites():
         return list(csv.DictReader(f))
 
 
-def magicc_total():
-    n = 0
+def magicc_counts():
+    """Valid MAGICC measurements of the four gases by sample type."""
+    n = {}
     with open(DATA / "summary" / "magicc_counts.csv") as f:
         for r in csv.DictReader(f):
-            if r["era"] == "MAGICC":
-                n += int(r["valid_flask_measurements"])
+            n[r["type"]] = n.get(r["type"], 0) + int(r["valid_magicc_measurements"])
     return n
 
 
@@ -263,12 +263,25 @@ def world_map(st, w, h):
         y = sy(lat)
         s.append(f'<line x1="0" x2="{w}" y1="{y:.1f}" y2="{y:.1f}" stroke="#C9D4E3" stroke-width="1" stroke-dasharray="3 7"/>')
         s.append(t(8, y - 6, ("EQ" if lat == 0 else f"{abs(lat)}°{'N' if lat > 0 else 'S'}"), 16, 500, "#7A879B"))
-    inactive = [x for x in st if int(x["last_year"]) < last]
+    st = [x for x in st if x["type"] != "shipboard-flask"]   # ship tracks are not fixed sites
     active = [x for x in st if int(x["last_year"]) == last]
+    live = {x["site"] for x in active}
+    inactive = [x for x in st if int(x["last_year"]) < last and x["site"] not in live]
     for x in inactive:
-        s.append(f'<circle cx="{sx(float(x["lon"])):.1f}" cy="{sy(float(x["lat"])):.1f}" r="7" fill="none" stroke="#7A879B" stroke-width="2.5"/>')
-    for x in active:
-        s.append(f'<circle cx="{sx(float(x["lon"])):.1f}" cy="{sy(float(x["lat"])):.1f}" r="9" fill="{BLUE}" stroke="#FFFFFF" stroke-width="2.5"/>')
+        s.append(marker("old", sx(float(x["lon"])), sy(float(x["lat"]))))
+    for kind in ("aircraft-pfp", "surface-pfp", "surface-flask"):   # flasks drawn on top
+        for x in active:
+            if x["type"] == kind:
+                s.append(marker(kind, sx(float(x["lon"])), sy(float(x["lat"]))))
+    # legend in the empty South Pacific corner
+    lx, ly = 44, sy(-38)
+    s.append(f'<rect x="{lx}" y="{ly:.1f}" width="236" height="150" rx="6" fill="#FFFFFF" fill-opacity="0.92" stroke="#C3CDDB"/>')
+    for i, (kind, lab) in enumerate((("surface-flask", "Flask pairs"), ("surface-pfp", "PFPs: towers, sites"),
+                                     ("aircraft-pfp", "PFPs: aircraft"), ("old", "Earlier sites"))):
+        yy = ly + 26 + i * 33
+        s.append(marker(kind, lx + 24, yy))
+        s.append(t(lx + 46, yy + 7, lab, 19, 600, INK))
+    counts = {k: sum(1 for x in active if x["type"] == k) for k in ("surface-flask", "surface-pfp", "aircraft-pfp")}
     # NOAA baseline observatories and the Boulder lab
     labels = {"BRW": ("Utqiaġvik", 14, -14, "start"), "MLO": ("Mauna Loa", 16, 26, "start"),
               "SMO": ("Am. Samoa", 16, 26, "start"), "SPO": ("South Pole", 0, -16, "middle")}
@@ -288,7 +301,21 @@ def world_map(st, w, h):
     s.append(t(bx - 2, by + 40, "Boulder lab · MAGICC", 20, 700, ORANGE_DK, "middle",
                extra='paint-order="stroke" stroke="#FFFFFF" stroke-width="5"'))
     s.append("</svg>")
-    return "".join(s), len(active), len(st), last
+    return "".join(s), counts, last
+
+
+def marker(kind, x, y):
+    if kind == "surface-flask":
+        return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="9" fill="{BLUE}" stroke="#FFFFFF" stroke-width="2.5"/>'
+    if kind == "surface-pfp":
+        d = 11
+        return (f'<polygon points="{x:.1f},{y - d:.1f} {x + d:.1f},{y:.1f} {x:.1f},{y + d:.1f} {x - d:.1f},{y:.1f}" '
+                f'fill="{INK}" stroke="#FFFFFF" stroke-width="2.5"/>')
+    if kind == "aircraft-pfp":
+        d = 12
+        return (f'<polygon points="{x:.1f},{y - d:.1f} {x + d:.1f},{y + d * 0.8:.1f} {x - d:.1f},{y + d * 0.8:.1f}" '
+                f'fill="{INK}" stroke="#FFFFFF" stroke-width="2.5"/>')
+    return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="7" fill="none" stroke="#7A879B" stroke-width="2.5"/>'
 
 
 def qr(url, name):
@@ -390,11 +417,13 @@ def then_now():
 def build():
     a = aggi()
     st = sites()
-    ntot = magicc_total()
+    nc = magicc_counts()
+    ntot = sum(nc.values())
     colw = (W - 2 * PAD - 3 * 56) // 4
     panels = "".join(gas_panel(g, colw) for g in GASES)
     mapw, maph = 1000, 492
-    mapsvg, n_active, n_sites, last_year = world_map(st, mapw, maph)
+    mapsvg, act, last_year = world_map(st, mapw, maph)
+    n_active = act["surface-flask"]
     aggichart = aggi_chart(a, 560, 300)
     fbars, fbh = forcing_bars(a, 600)
     q_trends = qr("https://gml.noaa.gov/ccgg/trends/", "trends")
@@ -402,7 +431,9 @@ def build():
     co2 = gas_data("co2")
     aggi_last = a[-1]
     pct = round(100 * (aggi_last["aggi"] - 1))
-    n_rounded = f"{round(ntot / 50000) * 50000:,}"
+    n_flask = nc["surface-flask"] + nc["shipboard-flask"]
+    n_pfp = nc["surface-pfp"] + nc["aircraft-pfp"]
+    n_rounded = f"{ntot / 1e6:.1f} million"
 
     def section(label, color=ORANGE_DK):
         return (f'<div style="display:flex;align-items:center;gap:24px"><div style="font-size:24px;font-weight:800;'
@@ -410,7 +441,7 @@ def build():
                 f'<div style="height:3px;background:{INK};flex:1"></div></div>')
 
     steps = [
-        ("Fill.", f"Pairs of glass flasks are filled with outdoor air about once a week at {n_active} sites around the world, by NOAA observatory staff and volunteers."),
+        ("Fill.", f"Volunteers and NOAA staff fill pairs of glass flasks about weekly at {n_active} sites and on ships. Programmable Flask Packages (PFPs) fill their own glass flasks at {act['surface-pfp']} towers and sites and on {act['aircraft-pfp']} aircraft routes."),
         ("Ship.", "The flasks travel back to NOAA’s Global Monitoring Laboratory in Boulder, Colorado."),
         ("Measure.", "MAGICC connects to each flask, dries the air and sends it through its analyzers: each sample gives CO₂, CH₄, N₂O and SF₆ (and carbon monoxide)."),
         ("Calibrate.", "Between samples MAGICC measures standard tanks tied to the World Meteorological Organization scales, which NOAA maintains for the world."),
@@ -426,9 +457,9 @@ def build():
                  ("N<sub>2</sub>O", "Aerodyne QC-TILDAS laser", "± 0.02 ppb"),
                  ("SF<sub>6</sub>", "GC, electron capture", "± 0.04 ppt")]
     an_html = "".join(
-        f'<div style="display:contents"><div style="font-family:{MONO};font-weight:700;font-size:25px;padding:7px 0;border-top:2px solid {GRID}">{f}</div>'
-        f'<div style="font-size:23px;padding:7px 0;border-top:2px solid {GRID}">{m}</div>'
-        f'<div style="font-size:23px;border-top:2px solid {GRID};text-align:right;font-weight:600;padding-top:7px">{p}</div></div>'
+        f'<div style="display:contents"><div style="font-family:{MONO};font-weight:700;font-size:25px;padding:4px 0;border-top:2px solid {GRID}">{f}</div>'
+        f'<div style="font-size:23px;padding:4px 0;border-top:2px solid {GRID}">{m}</div>'
+        f'<div style="font-size:23px;border-top:2px solid {GRID};text-align:right;font-weight:600;padding-top:4px">{p}</div></div>'
         for f, m, p in analyzers)
 
     timeline = [("1967", "First NOAA flask samples (CO₂)"),
@@ -436,7 +467,7 @@ def build():
                 ("1997", "MAGICC-1: CO₂, CH₄, N₂O, SF₆ in one system"),
                 ("2002", "MAGICC-2, a second system, joins"),
                 ("2019", "MAGICC-3: laser spectrometers"),
-                ("Today", f"{n_active} sites, pole to pole")]
+                ("Today", f"{n_active} flask sites, {act['surface-pfp']} PFP sites, {act['aircraft-pfp']} aircraft routes")]
     tl_html = "".join(
         f'<li style="display:grid;grid-template-columns:110px 1fr;gap:18px;align-items:baseline">'
         f'<div style="font-family:{HEAD};font-weight:700;font-size:32px;color:{ORANGE_DK if y in ("1997", "2019") else INK}">{y}</div>'
@@ -484,7 +515,7 @@ def build():
   {photo("magicc_03.jpg", 560, 616, "MAGICC-3’s rack: valve controllers, the Picarro CO₂/CH₄ analyzer (PC2) and the Aerodyne N₂O analyzer (AR2).", "center 40%")}
   <div style="display:flex;flex-direction:column;gap:24px">
     <h3 style="margin:0;font-family:{HEAD};font-size:44px;line-height:1.05;letter-spacing:-0.02em">From a flask of air to a number</h3>
-    <ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px">{step_html}</ol>
+    <ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px">{step_html}</ol>
     <div style="display:grid;grid-template-columns:110px 1fr auto;column-gap:18px;margin-top:4px">
       <div style="font-size:18px;font-weight:800;letter-spacing:0.12em;color:{INK2}">GAS</div>
       <div style="font-size:18px;font-weight:800;letter-spacing:0.12em;color:{INK2}">ANALYZER</div>
@@ -501,17 +532,14 @@ def build():
   <figure style="margin:0;display:flex;flex-direction:column;gap:12px">
     <div style="display:flex;align-items:baseline;justify-content:space-between">
       <h3 style="margin:0;font-family:{HEAD};font-size:40px;letter-spacing:-0.02em">Where the air comes from</h3>
-      <div style="font-size:21px;color:{INK2};display:flex;gap:26px;align-items:center">
-        <span><svg width="22" height="22" style="vertical-align:-4px"><circle cx="11" cy="11" r="9" fill="{BLUE}"/></svg> sampled in {last_year}</span>
-        <span><svg width="22" height="22" style="vertical-align:-4px"><circle cx="11" cy="11" r="7" fill="none" stroke="#7A879B" stroke-width="2.5"/></svg> earlier sites</span>
-      </div>
+      <div style="font-size:21px;color:{INK2}">Filled symbols: sampled in {last_year}</div>
     </div>
     {mapsvg}
   </figure>
   <div style="display:flex;flex-direction:column;gap:26px">
     <div style="padding:24px 30px;background:#DCE7F5;display:flex;flex-direction:column;gap:6px">
       <div style="font-family:{HEAD};font-weight:700;font-size:84px;line-height:1;letter-spacing:-0.03em">{n_rounded}</div>
-      <div style="font-size:25px;line-height:1.4">flask measurements of these four gases by MAGICC since 1997, published in NOAA’s data releases (preliminary results left out)</div>
+      <div style="font-size:25px;line-height:1.4">measurements of these four gases by MAGICC since 1997: {n_flask / 1000:,.0f}k from flask pairs, {n_pfp / 1000:,.0f}k from PFPs. All published, preliminary results left out.</div>
     </div>
     <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px">{tl_html}</ul>
   </div>
@@ -556,8 +584,8 @@ def build():
 <footer style="height:196px;flex:none;margin-top:16px;background:{NAVY};color:#fff;box-sizing:border-box;padding:24px {PAD}px;display:grid;grid-template-columns:1fr auto auto;gap:56px;align-items:center">
   <div style="font-size:19px;line-height:1.5;color:#D5DEEA">
     <strong style="color:#fff">Data:</strong> NOAA GML global trends (gml.noaa.gov/ccgg/trends, monthly values through Dec {int(co2["mm"][-1][0])}; NOAA may still revise the latest year slightly) and Annual Greenhouse Gas Index (gml.noaa.gov/aggi).
-    Network and measurement counts: NOAA GML Cooperative Global Air Sampling Network surface-flask releases, version 2026-07-17
-    (CO₂ doi:10.15138/wkgj-f215 · CH₄ doi:10.15138/VNCZ-M766 · N₂O doi:10.15138/53g1-x417 · SF₆ doi:10.15138/p646-pa37).
+    Global means use only background glass flask pairs from remote marine sites. Sites and counts: NOAA GML surface-flask (version 2026-07-17), surface-PFP and aircraft-PFP releases (versions 2023-08 to 2026-12)
+    (DOIs 10.15138/ flasks: wkgj-f215, VNCZ-M766, 53g1-x417, p646-pa37 for CO₂, CH₄, N₂O, SF₆; surface PFPs: gr3w-qm07, 35JE-6D55, C11N-KD82, 5R14-K382; aircraft PFPs: 39HR-9N34).
     Repeatability from those releases. Lifetimes, warming per kg (GWP-100) and 1750 values: IPCC AR6 WG1 (2021). Map: Natural Earth.
   </div>
   <div style="display:flex;gap:28px">

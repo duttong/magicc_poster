@@ -36,10 +36,13 @@ for g in $GASES; do
     done
 done
 
-# Full flask releases (all sites; large, not committed)
+# Full flask and PFP releases (all sites; large, not committed)
 if [ "${FULL:-0}" = 1 ]; then
     for g in $GASES; do
         get data/trace_gases/$g/flask/surface/${g}_surface-flask_ccgg_text.tar.gz "$ROOT/data/raw"
+        for p in surface aircraft; do
+            get data/trace_gases/$g/pfp/$p/${g}_$p-pfp_ccgg_text.tar.gz "$ROOT/data/raw"
+        done
     done
 fi
 

@@ -15,7 +15,7 @@ Repo: https://github.com/duttong/magicc_poster (private). Kept out of git: the o
 | `poster/build_poster.py` | Writes `poster/poster.html` (24 x 36 in, 2304 x 3456 px) with every chart computed from `data/`. |
 | `poster/make_pdf.js` | Renders `MAGICC_poster_24x36.pdf` and a 2x PNG, and reports anything spilling off the page. Needs `npm install` (Playwright) and `npx playwright install chromium`. |
 | `poster/photos/` | Print copies (2000 px) of the original `magicc_0*.JPG`; used on the poster: 01 (H6/H11 GCs), 02 (standards), 03 (rack). 04 is not used. |
-| `scripts/network_stats.py` | From the full flask releases (`FULL=1 scripts/fetch_published.sh`): `data/summary/sites.csv` (86 sites, 53 sampled in 2025) and `magicc_counts.csv` (599,964 valid MAGICC measurements of the 4 gases). |
+| `scripts/network_stats.py` | From the full surface-flask, surface-PFP and aircraft-PFP releases (`FULL=1 scripts/fetch_published.sh`): `data/summary/sites.csv` and `magicc_counts.csv`. Counts valid (not rejected, not preliminary) MAGICC analyses: 1,203,153 in all (592,466 surface flasks, 33,956 ship flasks, 230,664 surface PFPs, 346,067 aircraft PFPs). In 2025: 52 flask sites, 21 PFP sites, 16 aircraft routes. |
 | `data/basemap/` | Natural Earth 1:110m land (public domain) for the site map. |
 | `scripts/summarize.py` | Poster numbers from the published files -> `data/summary/gas_summary.csv`, `flask_instruments.csv`. |
 | `data/trends/` | Global annual means, growth rates, monthly means (products/trends), plus MLO CO2. |
@@ -61,6 +61,13 @@ from the DB; every value comes from the public files.
 - Poster 24 wide x 36 tall. No schematic yet.
 - All four gas trends are drawn in one blue: a four-color set failed the colorblind
   checks for side-by-side panels, so each panel is named instead.
+
+- The global means use only glass flask pairs (ccgg strategy 1, surface project) at the
+  background marine sites in `/ccg/dei/ext/<gas>/work/init.<gas>.flask.trends.txt`, read by
+  `/ccg/dei/ext/src/python/ccg_data.py` with flag `'..%'`. PFPs are not used; the poster says so.
+- The measurement count includes PFPs. PFP releases have their own versions (N2O and SF6
+  surface PFPs: 2023-08-23) and DOIs (aircraft 10.15138/39HR-9N34; surface CO2 gr3w-qm07,
+  CH4 35JE-6D55, N2O C11N-KD82, SF6 5R14-K382). 1992-98 PFPs ran on AFAS (L0, H1), not MAGICC.
 
 ## To check before printing
 
