@@ -1,0 +1,16 @@
+{
+  "name": "magicc",
+  "version": "1.0.0",
+  "description": "Working folder for a poster on the CCGG flask analysis system MAGICC (\"MAGGIC\" in early notes; the CCGG database calls it MAGICC, MAGICC2, MAGICC3) and its CO2, CH4, N2O and SF6 measurements. Scope modeled on the posters in https://github.com/duttong/GML_means (`docs/poster`, `docs/abo_poster`). Not yet a git repo.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "playwright": "^1.66.1"
+  }
+}

@@ -1,0 +1,9 @@
+node_modules/
+data/raw/
+__pycache__/
+*.JPG
+# fetched by scripts/fetch_published.sh; not needed to build the poster
+data/flask/event/
+data/flask/month/
+# poster sources are in github.com/duttong/GML_means (docs/poster, docs/abo_poster)
+reference/gml_means_posters/

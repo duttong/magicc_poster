@@ -1,0 +1,5 @@
+gas,unit,first_year,first_annual_mean,latest_year,latest_annual_mean,latest_unc,increase_since_first,pct_increase_since_first,latest_growth_rate,mean_growth_rate_last10y,max_growth_rate,max_growth_year,radiative_forcing_Wm2
+CO2,ppm,1979,336.86,2025,425.63,0.05,88.77,26.4,2.02,2.527,3.75,2024,2.372
+CH4,ppb,1984,1644.84,2025,1935.92,0.48,291.08,17.7,4.11,9.832,17.7,2021,0.569
+N2O,ppb,2001,316.36,2025,338.86,0.02,22.5,7.1,1.23,1.085,1.32,2020,0.229
+SF6,ppt,1998,4.21,2025,12.24,0.01,8.03,190.7,0.49,0.375,0.49,2025,
