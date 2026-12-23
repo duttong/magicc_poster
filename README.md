@@ -91,9 +91,11 @@ from the DB; every value comes from the public files.
    ("race") shows the IE3 order.
 2. The example uses a simple height ratio x 10.2 ppt (tank CC736483, from the IE3 calibration)
    = 12.7 ppt. The DB value for that injection, from the full calibration, is 12.79 ppt.
-3. The 1.60 and 1.65 um lines (CO2, CH4) are from general knowledge of these analyzers, not a
-   source on file. The 3 mirrors and 15-20 km path are from Rella et al. (2013), the two lasers
-   from Yver Kwok et al. (2015), and the SF6 GWP-100 (24,300) from the GHG Protocol's AR6 table.
-4. The ECD text describes constant-current (pulse-modulated) operation. CCGG should confirm it
-   for H6. The carrier gas is not named.
+3. Checked 2026-12-23: the CO2 and CH4 lines are at 1603 and 1651 nm (Chen et al. 2010, amt-3-375,
+   for the G1301; Nara et al. 2012, amt-5-2689). Picarro's site and G2301 manual describe the method
+   and the three-mirror cavity but do not give the wavelengths. The 15-20 km path is from Rella et al.
+   (2013), the two lasers from Yver Kwok et al. (2015), and the SF6 GWP-100 (24,300) from the GHG
+   Protocol's AR6 table.
+4. The ECD runs at constant current with variable pulse rate: Geoff confirmed this 2026-12-23.
+   The carrier gas is not named.
 5. The ring-down and spectrum plots are computed illustrations and are labeled that way.

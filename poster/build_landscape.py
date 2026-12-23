@@ -131,40 +131,38 @@ def vibration_svg():
 
 
 def cavity_svg():
-    w, h = CW, 440
-    m1, m2, m3 = (330, 150), (330, 300), (840, 225)
-    s = [rect(258, 62, 636, 320, "#FFFFFF", 26, INK, 5)]
+    """Layout follows Figure 1 of the Picarro G2301 manual (40007 Rev E): the laser enters along
+    the short side of the triangle, the detector sits behind the mirror at its other end."""
+    w, h = CW, 476
+    m1, m2, m3 = (236, 168), (236, 308), (800, 238)      # light goes m1 -> m2 -> m3 -> m1
+    s = [rect(120, 82, 748, 312, "#FFFFFF", 26, INK, 5)]
     # gas ports
-    s += [rect(400, 26, 34, 38, "#FFFFFF", 0, INK, 4), rect(740, 380, 34, 38, "#FFFFFF", 0, INK, 4),
-          arrow(417, 8, 417, 92, BLUE, 6, 18), arrow(757, 350, 757, 436, BLUE, 6, 18),
-          t(448, 42, "dry sample air in", 22, 700, BLUE), t(730, 418, "air out to pump", 22, 700, BLUE, "end")]
+    s += [rect(623, 46, 34, 38, "#FFFFFF", 0, INK, 4), rect(623, 392, 34, 38, "#FFFFFF", 0, INK, 4),
+          arrow(640, 22, 640, 116, BLUE, 6, 18), arrow(640, 366, 640, 456, BLUE, 6, 18),
+          t(672, 60, "dry sample air in", 22, 700, BLUE), t(672, 432, "air out to pump", 22, 700, BLUE)]
     # molecules
-    rnd = random.Random(4)
-    for x, y, a in ((452, 128, 20), (560, 330, -30), (668, 122, 60), (470, 226, 0), (610, 236, 35), (690, 326, 10), (812, 130, -20), (408, 335, 45)):
+    for x, y, a in ((352, 136, 20), (520, 150, -30), (740, 140, 60), (350, 238, 0), (500, 240, 35), (706, 340, 10), (400, 346, -20), (560, 342, 45)):
         s.append(f'<g transform="rotate({a} {x} {y})">{co2(x, y, 0.62)}</g>')
-    # beams: laser is collinear with M1->M3, detector with M3->M2
-    sl1 = (m3[1] - m1[1]) / (m3[0] - m1[0])
-    sl2 = (m3[1] - m2[1]) / (m3[0] - m2[0])
-    lx, dx = 196, 176
-    ly, dy = m1[1] - (m1[0] - lx) * sl1, m2[1] - (m2[0] - dx) * sl2
-    s.append(line(lx, ly, *m1, ORANGE, 8))
-    s.append(f'<polygon points="{m1[0]},{m1[1]} {m3[0]},{m3[1]} {m2[0]},{m2[1]}" fill="none" stroke="{ORANGE}" stroke-width="16" stroke-opacity="0.18" stroke-linejoin="round"/>')
-    s.append(f'<polygon points="{m1[0]},{m1[1]} {m3[0]},{m3[1]} {m2[0]},{m2[1]}" fill="none" stroke="{ORANGE}" stroke-width="6" stroke-linejoin="round"/>')
-    s.append(line(*m2, dx, dy, ORANGE, 4, 'stroke-dasharray="2 11"'))
-    for (ax, ay), (bx, by) in ((m1, m3), (m3, m2)):
-        mx, my = ax + (bx - ax) * 0.52, ay + (by - ay) * 0.52
-        ex, ey = ax + (bx - ax) * 0.55, ay + (by - ay) * 0.55
-        s.append(arrow(mx, my, ex, ey, ORANGE, 6, 24))
+    # beams
+    tri = " ".join(f"{x},{y}" for x, y in (m1, m2, m3))
+    s.append(line(m1[0], 56, *m1, ORANGE, 8))
+    s.append(line(*m2, m2[0], 420, ORANGE, 4, 'stroke-dasharray="2 11"'))
+    s.append(f'<polygon points="{tri}" fill="none" stroke="{ORANGE}" stroke-width="16" stroke-opacity="0.18" stroke-linejoin="round"/>')
+    s.append(f'<polygon points="{tri}" fill="none" stroke="{ORANGE}" stroke-width="6" stroke-linejoin="round"/>')
+    for (ax, ay), (bx, by), f in ((m1, m2, 0.62), (m2, m3, 0.55), (m3, m1, 0.5)):
+        d = 24 / math.hypot(bx - ax, by - ay)
+        s.append(arrow(ax + (bx - ax) * (f - d), ay + (by - ay) * (f - d), ax + (bx - ax) * f, ay + (by - ay) * f, ORANGE, 6, 24))
     # mirrors
-    for (x, y), a in ((m1, -36), (m2, 36)):
+    for (x, y), a in ((m1, -41), (m2, 41)):
         s.append(f'<g transform="rotate({a} {x} {y})">{rect(x - 9, y - 40, 12, 80, INK, 3)}</g>')
     s.append(f'<path d="M{m3[0] - 6},{m3[1] - 56} Q{m3[0] + 22},{m3[1]} {m3[0] - 6},{m3[1] + 56} L{m3[0] + 20},{m3[1] + 56} L{m3[0] + 20},{m3[1] - 56} Z" fill="{INK}"/>')
-    s += [t(292, 98, "mirror", 20, 600, INK), t(292, 368, "mirror", 20, 600, INK), t(876, 312, "mirror", 20, 600, INK, "end")]
+    s += [t(200, 176, "mirror", 20, 600, INK, "end"), t(200, 316, "mirror", 20, 600, INK, "end"), t(840, 324, "mirror", 20, 600, INK, "end")]
     # laser and detector
-    s += [rect(6, ly - 42, 190, 76, NAVY, 10), t(101, ly + 5, "Tunable laser", 23, 700, "#fff", "middle"),
-          rect(6, dy - 36, 170, 76, BLUE, 10), t(91, dy + 10, "Light detector", 22, 700, "#fff", "middle"),
-          t(6, dy + 66, "sees the tiny leak", 20), t(6, dy + 90, "through one mirror", 20)]
-    s += [t(910, 178, "15–20", 40, 700, ORANGE_DK, family=HEAD), t(910, 206, "km of light", 21), t(910, 230, "path inside", 21), t(910, 254, "one small", 21), t(910, 278, "cell", 21)]
+    s += [rect(136, 0, 200, 58, NAVY, 10), t(236, 37, "Tunable laser", 23, 700, "#fff", "middle"),
+          rect(136, 418, 200, 58, BLUE, 10), t(236, 455, "Light detector", 23, 700, "#fff", "middle"),
+          t(350, 442, "sees the tiny leak", 20), t(350, 467, "through one mirror", 20)]
+    s += [t(888, 192, "15–20", 40, 700, ORANGE_DK, family=HEAD)]
+    s += [t(888, 222 + 25 * k, x, 21) for k, x in enumerate(("km of light", "path inside", "one small cell"))]
     return svg(w, h, s, "Cavity ring-down: a laser beam circulates between three mirrors through the sample air and a detector watches the light leaking out")
 
 
@@ -465,7 +463,7 @@ def build():
 </main>
 <footer style="height:136px;flex:none;margin-top:18px;background:{NAVY};color:#D5DEEA;box-sizing:border-box;padding:0 {PAD}px;display:flex;gap:56px;align-items:center">
   <div style="flex:1;font-size:18px;line-height:1.45"><strong style="color:#fff">Sources:</strong> Trends: NOAA GML, gml.noaa.gov/ccgg/trends, through Dec {int(gas_data("co2")["mm"][-1][0])}. Sites and counts: NOAA GML flask and PFP releases (DOIs 10.15138/wkgj-f215, VNCZ-M766, 53g1-x417, p646-pa37, 39HR-9N34 and surface PFP releases); filled map symbols were sampled in {last_year}.
-  Cavity ring-down: Crosson (2008); Rella et al. (2013), doi 10.5194/amt-6-837-2013. SF₆ by GC-ECD: Hall et al. (2011), doi 10.5194/amt-4-2441-2011. Warming per kg (GWP-100): IPCC AR6 (2021). Map: Natural Earth. Instrument drawings are schematic, not to scale.</div>
+  Cavity ring-down: Chen et al. (2010), doi 10.5194/amt-3-375-2010; Rella et al. (2013), doi 10.5194/amt-6-837-2013. SF₆ by GC-ECD: Hall et al. (2011), doi 10.5194/amt-4-2441-2011. Warming per kg (GWP-100): IPCC AR6 (2021). Map: Natural Earth. Instrument drawings are schematic, not to scale.</div>
   <div style="display:flex;gap:14px;align-items:center"><div style="background:#fff;padding:7px"><img src="qr/trends.svg" alt="QR code: NOAA trends page" width="88" height="88" style="display:block"></div><div style="font-size:18px;line-height:1.35">Latest<br>trends</div></div>
   <img src="logos/noaa_logo.svg" alt="NOAA" width="108" height="108"><div style="background:#fff;padding:12px 16px"><img src="logos/cires_logo.svg" alt="CIRES" height="74" style="display:block"></div>
 </footer></div></body></html>'''
