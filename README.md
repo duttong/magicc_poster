@@ -14,6 +14,8 @@ Repo: https://github.com/duttong/magicc_poster (private). Kept out of git: the o
 | `scripts/fetch_published.sh` | Copies the public release files into `data/` (from /aftp inside GML, else gml.noaa.gov/aftp). `FULL=1` also gets the all-site tarballs into `data/raw/`. Writes `data/SHA256SUMS`. |
 | `poster/build_poster.py` | Writes `poster/poster.html` (24 x 36 in, 2304 x 3456 px) with every chart computed from `data/`. |
 | `poster/make_pdf.js` | Renders `MAGICC_poster_24x36.pdf` and a 2x PNG, and reports anything spilling off the page. Needs `npm install` (Playwright) and `npx playwright install chromium`. |
+| `poster/build_landscape.py` | Writes `poster/poster_landscape.html` (36 x 24 in, three panels: overview, Picarro cavity ring-down, SF6 by GC-ECD). Imports data loading and styles from `build_poster.py`. Render with `node poster/make_pdf.js landscape`. |
+| `scripts/extract_chromatogram.py` | Writes `data/chromatograms/sf6_example.csv`, the example chromatogram for the landscape poster (needs `/hats/gc` and the itxbin repo). |
 | `poster/photos/` | Print copies (2000 px) of the original `magicc_0*.JPG`; used on the poster: 01 (H6/H11 GCs), 02 (standards), 03 (rack). 04 is not used. |
 | `scripts/network_stats.py` | From the full surface-flask, surface-PFP and aircraft-PFP releases (`FULL=1 scripts/fetch_published.sh`): `data/summary/sites.csv` and `magicc_counts.csv`. Counts valid (not rejected, not preliminary) MAGICC analyses: 1,203,153 in all (592,466 surface flasks, 33,956 ship flasks, 230,664 surface PFPs, 346,067 aircraft PFPs). In 2025: 52 flask sites, 21 PFP sites, 16 aircraft routes. |
 | `data/basemap/` | Natural Earth 1:110m land (public domain) for the site map. |
@@ -79,3 +81,19 @@ from the DB; every value comes from the public files.
    step text (drying, CO as a by-product) should be read by CCGG.
 3. Logos: NOAA and CIRES, as on the GML_means posters. Confirm CIRES belongs here.
 4. A schematic of MAGICC-3 would fit in place of photo 02 or under the step list.
+
+## Landscape poster: to check before printing (2026-12-23)
+
+1. The chromatogram is IE3 at SMO (HATS), not MAGICC: air 261223.1246.7, reference tank
+   261223.1254.5, preliminary. To swap in an H6 chromatogram, replace the CSV, `AIR_HT`, `REF_HT`
+   and `REF_PPT` in `build_landscape.py`, and the caption. Check the order of the peaks: on IE3
+   SF6 comes out before N2O; with other columns it can be the reverse, and the column drawing
+   ("race") shows the IE3 order.
+2. The example uses a simple height ratio x 10.2 ppt (tank CC736483, from the IE3 calibration)
+   = 12.7 ppt. The DB value for that injection, from the full calibration, is 12.79 ppt.
+3. The 1.60 and 1.65 um lines (CO2, CH4) are from general knowledge of these analyzers, not a
+   source on file. The 3 mirrors and 15-20 km path are from Rella et al. (2013), the two lasers
+   from Yver Kwok et al. (2015), and the SF6 GWP-100 (24,300) from the GHG Protocol's AR6 table.
+4. The ECD text describes constant-current (pulse-modulated) operation. CCGG should confirm it
+   for H6. The carrier gas is not named.
+5. The ring-down and spectrum plots are computed illustrations and are labeled that way.
